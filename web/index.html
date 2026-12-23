@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="REMAINDER — Smart reminders, alarms & daily progress.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="REMAINDER">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Dynamic Favicon -->
+  <link id="dynamic-favicon" rel="icon" type="image/png" href="icons/icon_none.png"/>
+
+  <title>REMAINDER</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    html, body {
+      background-color: #000000;
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body>
+  <script>
+    (function () {
+      var audioCtx = null;
+      var alarmInterval = null;
+
+      function getAudioContext() {
+        try {
+          if (!audioCtx) {
+            var Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) audioCtx = new Ctx();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(function () {});
+          }
+          return audioCtx;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      // Unlock AudioContext on first user gesture so alarms & chimes can sound reliably.
+      window.addEventListener('pointerdown', getAudioContext, { passive: true });
+      window.addEventListener('keydown', getAudioContext, { passive: true });
+
+      function playToneSequence(freqs, durationSec, gapSec, gainPeak, type) {
+        var ctx = getAudioContext();
+        if (!ctx) return;
+        var now = ctx.currentTime;
+        freqs.forEach(function (f, i) {
+          var start = now + i * (durationSec + gapSec);
+          var osc = ctx.createOscillator();
+          var gain = ctx.createGain();
+          osc.type = type || 'sine';
+          osc.frequency.setValueAtTime(f, start);
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(gainPeak, start + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + durationSec);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + durationSec + 0.02);
+        });
+      }
+
+      window.remainderBridge = {
+        setFavicon: function (href) {
+          try {
+            var link = document.getElementById('dynamic-favicon');
+            if (!link) {
+              link = document.createElement('link');
+              link.id = 'dynamic-favicon';
+              link.rel = 'icon';
+              link.type = 'image/png';
+              document.head.appendChild(link);
+            }
+            link.href = href;
+          } catch (e) {}
+        },
+        getNotificationPermission: function () {
+          try {
+            if (!('Notification' in window)) return 'unsupported';
+            return Notification.permission;
+          } catch (e) {
+            return 'unsupported';
+          }
+        },
+        requestNotificationPermission: function () {
+          try {
+            if (!('Notification' in window)) return Promise.resolve('unsupported');
+            return Notification.requestPermission();
+          } catch (e) {
+            return Promise.resolve('denied');
+          }
+        },
+        showNotification: function (title, body, tag, requireInteraction) {
+          try {
+            if (!('Notification' in window) || Notification.permission !== 'granted') {
+              return false;
+            }
+            var n = new Notification(title, {
+              body: body || '',
+              tag: tag || 'remainder',
+              requireInteraction: !!requireInteraction,
+              icon: (document.getElementById('dynamic-favicon') || {}).href || 'icons/icon_none.png'
+            });
+            n.onclick = function () {
+              try { window.focus(); } catch (e) {}
+              try { n.close(); } catch (e) {}
+            };
+            return true;
+          } catch (e) {
+            return false;
+          }
+        },
+        playChime: function () {
+          playToneSequence([587.33, 880.0], 0.16, 0.04, 0.12, 'sine');
+        },
+        startAlarmLoop: function () {
+          window.remainderBridge.stopAlarmLoop();
+          var burst = function () {
+            playToneSequence([880.0, 1174.66, 880.0, 1174.66], 0.12, 0.07, 0.18, 'triangle');
+          };
+          burst();
+          alarmInterval = setInterval(burst, 1100);
+        },
+        stopAlarmLoop: function () {
+          if (alarmInterval !== null) {
+            clearInterval(alarmInterval);
+            alarmInterval = null;
+          }
+        }
+      };
+    })();
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
