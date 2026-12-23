@@ -1,0 +1,344 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Categories — Pulse</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'error-tint-light': '#FFEDEA',
+        'error-tint-dark': '#1F0909',
+        'warning-tint-light': '#FFEDE3',
+        'warning-tint-dark': '#1C1206',
+        'success-tint-light': '#E6F7EB',
+        'success-tint-dark': '#071A0E',
+        'cat-personal': '#FFFFFF',
+        'cat-work': '#D4D4D4',
+        'cat-health': '#A3A3A3',
+        'cat-errands': '#737373',
+        'light-primary': '#111111',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#E5E5E5',
+        'light-on-primary-container': '#111111',
+        'light-secondary': '#525252',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F0F0F0',
+        'light-on-secondary-container': '#262626',
+        'light-tertiary': '#404040',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#E5E5E5',
+        'light-on-tertiary-container': '#171717',
+        'light-error': '#B91C1C',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#7F1D1D',
+        'light-background': '#FAFAFA',
+        'light-on-background': '#111111',
+        'light-surface': '#FAFAFA',
+        'light-surface-dim': '#E5E5E5',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F5F5F5',
+        'light-surface-container': '#EFEFEF',
+        'light-surface-container-high': '#E5E5E5',
+        'light-surface-container-highest': '#D4D4D4',
+        'light-on-surface': '#111111',
+        'light-surface-variant': '#E5E5E5',
+        'light-on-surface-variant': '#525252',
+        'light-outline': '#737373',
+        'light-outline-variant': '#D4D4D4',
+        'light-inverse-surface': '#111111',
+        'light-inverse-on-surface': '#F5F5F5',
+        'light-inverse-primary': '#FFFFFF',
+        'light-warning': '#92400E',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FEF3C7',
+        'light-on-warning-container': '#78350F',
+        'light-success': '#15803D',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#DCFCE7',
+        'light-on-success-container': '#14532D',
+        'dark-primary': '#FFFFFF',
+        'dark-on-primary': '#000000',
+        'dark-primary-container': '#222222',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#D4D4D4',
+        'dark-on-secondary': '#000000',
+        'dark-secondary-container': '#1A1A1A',
+        'dark-on-secondary-container': '#E5E5E5',
+        'dark-tertiary': '#A3A3A3',
+        'dark-on-tertiary': '#000000',
+        'dark-tertiary-container': '#262626',
+        'dark-on-tertiary-container': '#F5F5F5',
+        'dark-error': '#FF7B72',
+        'dark-on-error': '#1A0000',
+        'dark-error-container': '#3D0A0A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#000000',
+        'dark-on-background': '#F5F5F5',
+        'dark-surface': '#000000',
+        'dark-surface-dim': '#000000',
+        'dark-surface-bright': '#1F1F1F',
+        'dark-surface-container-lowest': '#080808',
+        'dark-surface-container-low': '#0E0E0E',
+        'dark-surface-container': '#141414',
+        'dark-surface-container-high': '#1C1C1C',
+        'dark-surface-container-highest': '#262626',
+        'dark-on-surface': '#F5F5F5',
+        'dark-surface-variant': '#181818',
+        'dark-on-surface-variant': '#A3A3A3',
+        'dark-outline': '#737373',
+        'dark-outline-variant': '#2B2B2B',
+        'dark-inverse-surface': '#FFFFFF',
+        'dark-inverse-on-surface': '#0A0A0A',
+        'dark-inverse-primary': '#000000',
+        'dark-warning': '#FFB77D',
+        'dark-on-warning': '#261200',
+        'dark-warning-container': '#331A00',
+        'dark-on-warning-container': '#FFDCC3',
+        'dark-success': '#79DB8D',
+        'dark-on-success': '#00210A',
+        'dark-success-container': '#0A2E14',
+        'dark-on-success-container': '#B8F5C4',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'sheet': '28px',
+        'floating-nav': '36px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-12': '12px',
+        'gutter-md': '16px',
+        'gutter-20': '20px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'page-margin': '20px',
+        'nav-height': '80px',
+      },
+      fontFamily: {
+        'display': ['"Changa One"', 'sans-serif'],
+        'headline': ['"Google Sans"', 'sans-serif'],
+        'title': ['"Google Sans"', 'sans-serif'],
+        'body': ['"Google Sans"', 'sans-serif'],
+        'label': ['"Google Sans"', 'sans-serif'],
+        'mono': ['"Google Sans"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '44px', letterSpacing: '0px', fontWeight: '400' }],
+        'display-lg-mobile': ['34px', { lineHeight: '38px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-lg': ['28px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'sheet-enter': '250ms',
+        'sheet-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sheet-enter': '0ms',
+        'sheet-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sheet-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'sheet-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Changa+One:ital@0;1&amp;family=Google+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .eink-card { background: #0D0D0D; border: 1px solid #262626; }
+    .eink-card-featured { background: #141414; border: 1px solid #3A3A3A; }
+    .eink-pill-active { background: #FFFFFF; color: #000000; border: 1px solid #FFFFFF; }
+    .eink-nav { background: rgba(14, 14, 14, 0.92); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid #2B2B2B; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.85); }
+    .kinetic-title { transition: letter-spacing 220ms ease-out; }
+    .kinetic-title:hover { letter-spacing: 0.01em; }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-[390px] mx-auto bg-dark-surface flex flex-col relative overflow-x-clip pb-[160px]" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Bar (Kinetic Monochrome) -->
+    <header class="sticky top-0 z-20 bg-dark-surface/90 backdrop-blur-md px-page-margin pt-gutter-lg pb-gutter-md flex items-end justify-between gap-gutter-sm">
+      <div>
+        <span data-design-text-token="label-sm" class="font-title text-label-sm text-dark-on-surface-variant uppercase tracking-widest block mb-1"><br>4 Lists · 11 Active</span>
+        <h1 data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-dark-on-surface kinetic-title"><div><span style="letter-spacing: 0.01em;">Categories</span></div></h1>
+      </div>
+      <button id="open-new-cat-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Create new category" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface hover:bg-dark-surface-container-high transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+      </button>
+    </header>
+
+    <!-- Breathable Bento Grid -->
+    <main class="flex-1 px-page-margin pt-gutter-sm flex flex-col gap-gutter-lg">
+      <div class="grid grid-cols-2 gap-gutter-md items-stretch">
+
+        <!-- Bento Featured Wide Card: Personal · 05 (Solid White) -->
+        <div role="button" tabindex="0" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="col-span-2 rounded-lg bg-dark-primary text-dark-on-primary p-gutter-20 flex items-center justify-between gap-gutter-md transition-colors duration-state-change cursor-pointer">
+          <div class="flex flex-col gap-gutter-sm">
+            <span class="w-10 h-10 rounded-full bg-light-primary text-light-on-primary inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person</span>
+            </span>
+            <div>
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-primary">Personal</h2>
+              <p data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant mt-0.5">Bills, errands &amp; daily life</p>
+            </div>
+          </div>
+          <span data-design-text-token="display-lg" class="font-display text-display-lg text-dark-on-primary tabular-nums">05</span>
+        </div>
+
+        <!-- Bento Tile: Work · 03 (Solid Charcoal) -->
+        <div role="button" tabindex="0" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="h-full rounded-lg bg-dark-surface-container-high text-dark-on-surface p-gutter-20 flex flex-col justify-between gap-gutter-lg transition-colors duration-state-change cursor-pointer">
+          <div class="flex items-center justify-between">
+            <span class="w-9 h-9 rounded-full bg-dark-surface-container-highest text-dark-on-surface inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">work</span>
+            </span>
+            <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface tabular-nums">03</span>
+          </div>
+          <div>
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Work</h2>
+            <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant mt-0.5">1 due today</p>
+          </div>
+        </div>
+
+        <!-- Bento Tile: Health · 02 (Solid Charcoal) -->
+        <div role="button" tabindex="0" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="h-full rounded-lg bg-dark-surface-container-high text-dark-on-surface p-gutter-20 flex flex-col justify-between gap-gutter-lg transition-colors duration-state-change cursor-pointer">
+          <div class="flex items-center justify-between">
+            <span class="w-9 h-9 rounded-full bg-dark-surface-container-highest text-dark-on-surface inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">favorite</span>
+            </span>
+            <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface tabular-nums">02</span>
+          </div>
+          <div>
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Health</h2>
+            <p data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant mt-0.5">Daily habit</p>
+          </div>
+        </div>
+
+        <!-- Bento Wide Bottom Tile: Errands · 01 (Solid Charcoal) -->
+        <div role="button" tabindex="0" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="col-span-2 rounded-lg bg-dark-surface-container-high text-dark-on-surface p-gutter-20 flex items-center justify-between gap-gutter-md transition-colors duration-state-change cursor-pointer">
+          <div class="flex items-center gap-gutter-md">
+            <span class="w-10 h-10 rounded-full bg-dark-surface-container-highest text-dark-on-surface inline-flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">shopping_bag</span>
+            </span>
+            <div>
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Errands</h2>
+              <p data-design-text-token="body-sm" class="text-body-sm text-dark-on-surface-variant mt-0.5">Plants &amp; local pickups</p>
+            </div>
+          </div>
+          <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-dark-on-surface tabular-nums">01</span>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- New Category Dialog (opens when "+" is tapped) -->
+    <dialog id="new-category-dialog" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="new-cat-title" class="rounded-xl bg-dark-surface-container-high/90 backdrop-blur-2xl text-dark-on-surface p-gutter-lg shadow-2xl border border-dark-on-surface/20 ring-1 ring-inset ring-dark-on-surface/10 w-[342px] max-w-[90vw]">
+      <header class="flex items-center justify-between mb-gutter-md">
+        <h2 id="new-cat-title" data-design-text-token="headline-sm" class="font-headline text-headline-sm">New Category</h2>
+        <button id="close-cat-dialog" type="button" aria-label="Close dialog" class="w-8 h-8 rounded-full inline-flex items-center justify-center text-dark-on-surface-variant hover:bg-dark-surface-container">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <div class="flex flex-col gap-gutter-md mb-gutter-lg">
+        <label class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Category Name</span>
+          <input type="text" placeholder="e.g., Finance, Home, Study" class="w-full rounded-md border border-dark-on-surface/15 bg-dark-surface-container/70 px-gutter-12 py-gutter-sm text-body-md">
+        </label>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Color Swatch</span>
+          <div class="flex items-center gap-gutter-sm">
+            <button type="button" aria-label="Slate Teal" class="w-8 h-8 rounded-full bg-cat-personal ring-2 ring-offset-2 ring-dark-primary"></button>
+            <button type="button" aria-label="Indigo" class="w-8 h-8 rounded-full bg-cat-work"></button>
+            <button type="button" aria-label="Emerald" class="w-8 h-8 rounded-full bg-cat-health"></button>
+            <button type="button" aria-label="Amber" class="w-8 h-8 rounded-full bg-cat-errands"></button>
+            <button type="button" aria-label="Crimson" class="w-8 h-8 rounded-full bg-dark-error"></button>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Icon</span>
+          <div class="grid grid-cols-5 gap-gutter-xs">
+            <button type="button" class="w-10 h-10 rounded-md bg-dark-primary/25 border border-dark-primary/40 text-dark-primary inline-flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">home</span></button>
+            <button type="button" class="w-10 h-10 rounded-md bg-dark-surface-container/70 text-dark-on-surface-variant inline-flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">payments</span></button>
+            <button type="button" class="w-10 h-10 rounded-md bg-dark-surface-container/70 text-dark-on-surface-variant inline-flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">school</span></button>
+            <button type="button" class="w-10 h-10 rounded-md bg-dark-surface-container/70 text-dark-on-surface-variant inline-flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">fitness_center</span></button>
+            <button type="button" class="w-10 h-10 rounded-md bg-dark-surface-container/70 text-dark-on-surface-variant inline-flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">flight</span></button>
+          </div>
+        </div>
+      </div>
+
+      <footer class="flex items-center justify-end gap-gutter-sm">
+        <button id="cancel-cat-dialog" type="button" class="rounded-full px-gutter-md py-gutter-sm text-dark-primary font-label text-label-lg">
+          <span data-design-text-token="label-lg">Cancel</span>
+        </button>
+        <button id="save-cat-dialog" type="button" class="rounded-full bg-dark-primary text-dark-on-primary px-gutter-lg py-gutter-sm font-label text-label-lg">
+          <span data-design-text-token="label-lg">Create</span>
+        </button>
+      </footer>
+    </dialog>
+
+    <!-- Extended Floating Action Button (Monochrome Pill) -->
+    <div class="fixed bottom-[84px] left-1/2 -translate-x-1/2 w-full max-w-[390px] px-page-margin flex justify-end pointer-events-none z-30">
+      <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="pointer-events-auto inline-flex items-center justify-center gap-gutter-sm rounded-full bg-dark-primary text-dark-on-primary px-gutter-md py-gutter-12 font-label text-label-lg shadow-xl transition-transform duration-state-change ease-state-change active:scale-[0.98]">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+        <span data-design-text-token="label-lg">New Reminder</span>
+      </button>
+    </div>
+
+    <!-- Compact Monochrome Floating Bottom NavigationBar (36px radius) -->
+    <nav aria-label="Main navigation" class="fixed bottom-4 left-1/2 -translate-x-1/2 h-14 rounded-floating-nav eink-nav px-gutter-sm flex items-center gap-gutter-xs z-30">
+      <a href="../reminders-home/Reminders.html" aria-label="Reminders" class="w-10 h-10 rounded-full inline-flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">task_alt</span>
+      </a>
+      <a href="../categories/Categories.html" aria-current="page" class="h-10 rounded-full eink-pill-active px-gutter-md inline-flex items-center justify-center gap-gutter-xs">
+        <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">folder</span>
+        <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-primary">Categories</span>
+      </a>
+      <a href="../settings/Settings.html" aria-label="Settings" class="w-10 h-10 rounded-full inline-flex items-center justify-center text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <script>
+    const catDialog = document.getElementById('new-category-dialog');
+    document.getElementById('open-new-cat-btn').addEventListener('click', () => catDialog.showModal());
+    document.getElementById('close-cat-dialog').addEventListener('click', () => catDialog.close());
+    document.getElementById('cancel-cat-dialog').addEventListener('click', () => catDialog.close());
+    document.getElementById('save-cat-dialog').addEventListener('click', () => catDialog.close());
+  </script>
+
+
+</body></html>
