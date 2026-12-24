@@ -16,6 +16,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private val iconChannelName = "com.pulse.remainder.remainder/dynamic_icon"
     private val notifChannelName = "com.pulse.remainder.remainder/notifications"
+    private val widgetChannelName = "com.pulse.remainder.remainder/home_widget"
 
     private val aliasMap = mapOf(
         "none" to "com.pulse.remainder.remainder.MainActivityNone",
@@ -31,6 +32,36 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         NotificationHelper.ensureChannels(this)
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, widgetChannelName)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "updateWidget" -> {
+                        RemainderWidgetProvider.saveSnapshot(
+                            context = this,
+                            totalReminders = call.argument<Int>("totalReminders") ?: 0,
+                            todayActive = call.argument<Int>("todayActive") ?: 0,
+                            todayDone = call.argument<Int>("todayDone") ?: 0,
+                            todayTotal = call.argument<Int>("todayTotal") ?: 0,
+                            overdueCount = call.argument<Int>("overdueCount") ?: 0,
+                            upcomingCount = call.argument<Int>("upcomingCount") ?: 0,
+                            headline = call.argument<String>("headline") ?: "All caught up",
+                            subtitle = call.argument<String>("subtitle") ?: "Nothing else due today",
+                            progressPercent = call.argument<Int>("progressPercent") ?: 0,
+                            previewJson = call.argument<String>("previewJson") ?: "[]",
+                        )
+                        ReminderCardWidgetProvider.saveCardsSnapshot(
+                            context = this,
+                            cardsJson = call.argument<String>("cardsJson") ?: "[]",
+                        )
+                        result.success(true)
+                    }
+                    "consumePendingCompletions" -> {
+                        result.success(ReminderCardWidgetProvider.consumePendingCompletedIds(this))
+                    }
+                    else -> result.notImplemented()
+                }
+            }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, iconChannelName)
             .setMethodCallHandler { call, result ->

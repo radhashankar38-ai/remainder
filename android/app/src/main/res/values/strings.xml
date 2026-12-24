@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="remainder_widget_desc">Resizable Bento Focus board (1×2, 2×1, 2×2, 2×3, 3×2, 4×4) showing today\'s focus, overdue, and upcoming reminders.</string>
+    <string name="reminder_card_widget_desc">Priority-colored Reminder Cards (Urgent red, High yellow, Medium green, Low dark) in 1×2, 2×1, 2×2, 2×3, 3×2, and 4×4 layouts.</string>
+</resources>

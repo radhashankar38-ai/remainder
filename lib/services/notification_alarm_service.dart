@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -32,13 +33,20 @@ class NotificationAlarmService extends ChangeNotifier {
   static const MethodChannel _channel =
       MethodChannel('com.pulse.remainder.remainder/notifications');
   static const String _firedKeysPrefsKey = 'pulse_fired_alert_keys_v1';
+  static const int _hourlyRandomAndroidId = 991001;
 
+  final Random _random = Random();
   Timer? _ticker;
   SharedPreferences? _prefs;
   final Set<String> _firedKeys = <String>{};
   final Set<int> _scheduledAndroidIds = <int>{};
   bool _initialized = false;
   int _lastTickMinute = -1;
+  DateTime? _nextHourlyRandomAt;
+  bool _lastHourlyEnabled = false;
+  int _lastHourlyVariance = -1;
+  int _lastHourlyStartHour = -1;
+  int _lastHourlyEndHour = -1;
 
   /// Invoked when the clock rolls over to a new minute so passive overdue /
   /// midnight transitions keep the dynamic app icon and UI perfectly synced.
@@ -52,6 +60,65 @@ class NotificationAlarmService extends ChangeNotifier {
 
   TriggeredAlert? get activeBanner => _activeBanner;
   TriggeredAlert? get activeAlarm => _activeAlarm;
+  DateTime? get nextHourlyRandomAt => _nextHourlyRandomAt;
+
+  /// Computes the next randomized hourly trigger time around 60 minutes from
+  /// [from], varied by `±varianceMinutes`, clamped within `[startHour, endHour)`.
+  static DateTime computeNextHourlyRandomTime({
+    DateTime? from,
+    required int varianceMinutes,
+    required int startHour,
+    required int endHour,
+    Random? random,
+  }) {
+    final base = from ?? DateTime.now();
+    final rng = random ?? Random();
+    final variance = varianceMinutes.clamp(0, 45);
+    final jitter = variance == 0 ? 0 : rng.nextInt(variance * 2 + 1) - variance;
+    final offsetMinutes = (60 + jitter).clamp(15, 120);
+    var candidate = base.add(Duration(minutes: offsetMinutes));
+
+    final start = startHour.clamp(0, 23);
+    final end = endHour.clamp(1, 24);
+    final inWindow = start < end
+        ? (candidate.hour >= start && candidate.hour < end)
+        : (candidate.hour >= start || candidate.hour < end);
+
+    if (!inWindow) {
+      final extraJitter = variance == 0 ? 0 : rng.nextInt(variance + 1);
+      final targetDay = candidate.hour >= end
+          ? DateTime(candidate.year, candidate.month, candidate.day + 1, start, 0)
+          : DateTime(candidate.year, candidate.month, candidate.day, start, 0);
+      candidate = targetDay.add(Duration(minutes: extraJitter));
+    }
+    return candidate;
+  }
+
+  void _syncHourlyRandomSchedule({bool forceReschedule = false}) {
+    final configChanged = _lastHourlyEnabled != _settings.hourlyRandomEnabled ||
+        _lastHourlyVariance != _settings.hourlyRandomVarianceMinutes ||
+        _lastHourlyStartHour != _settings.hourlyRandomStartHour ||
+        _lastHourlyEndHour != _settings.hourlyRandomEndHour;
+
+    _lastHourlyEnabled = _settings.hourlyRandomEnabled;
+    _lastHourlyVariance = _settings.hourlyRandomVarianceMinutes;
+    _lastHourlyStartHour = _settings.hourlyRandomStartHour;
+    _lastHourlyEndHour = _settings.hourlyRandomEndHour;
+
+    if (!_settings.masterNotificationsEnabled || !_settings.hourlyRandomEnabled) {
+      _nextHourlyRandomAt = null;
+      return;
+    }
+
+    if (forceReschedule || configChanged || _nextHourlyRandomAt == null) {
+      _nextHourlyRandomAt = computeNextHourlyRandomTime(
+        varianceMinutes: _settings.hourlyRandomVarianceMinutes,
+        startHour: _settings.hourlyRandomStartHour,
+        endHour: _settings.hourlyRandomEndHour,
+        random: _random,
+      );
+    }
+  }
 
   Future<void> initialize({
     required List<Reminder> reminders,
@@ -72,6 +139,7 @@ class NotificationAlarmService extends ChangeNotifier {
       _initialized = true;
     }
 
+    _syncHourlyRandomSchedule(forceReschedule: true);
     await _syncNativeSchedules();
     _checkDueReminders(allowGraceWindow: true);
     _startTicker();
@@ -83,6 +151,7 @@ class NotificationAlarmService extends ChangeNotifier {
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       final now = DateTime.now();
       _checkDueReminders(allowGraceWindow: true);
+      _checkHourlyRandom(now);
       if (now.minute != _lastTickMinute) {
         _lastTickMinute = now.minute;
         onMinuteTick?.call();
@@ -97,8 +166,46 @@ class NotificationAlarmService extends ChangeNotifier {
   }) {
     _reminders = reminders;
     _settings = settings;
+    _syncHourlyRandomSchedule();
     unawaited(_syncNativeSchedules());
     _checkDueReminders(allowGraceWindow: false);
+  }
+
+  void _checkHourlyRandom(DateTime now) {
+    if (!_settings.masterNotificationsEnabled || !_settings.hourlyRandomEnabled) {
+      return;
+    }
+    final nextAt = _nextHourlyRandomAt;
+    if (nextAt == null || now.isBefore(nextAt)) return;
+
+    _fireHourlyRandomReminder(isTest: false);
+    _syncHourlyRandomSchedule(forceReschedule: true);
+    unawaited(_syncNativeSchedules());
+  }
+
+  void _fireHourlyRandomReminder({required bool isTest}) {
+    final active = _reminders.where((r) => !r.isCompleted).toList();
+    final todayScope =
+        active.where((r) => r.isDueToday || r.isOverdue).toList();
+    final pool = todayScope.isNotEmpty ? todayScope : active;
+
+    final now = DateTime.now();
+    final picked = pool.isNotEmpty ? pool[_random.nextInt(pool.length)] : null;
+    final sample = picked ??
+        Reminder(
+          id: isTest ? '__test_hourly_random__' : '__hourly_checkin__',
+          title: 'Hourly Focus Check-In',
+          notes:
+              'Randomized check-in (±${_settings.hourlyRandomVarianceMinutes}m). Review your tasks for today.',
+          categoryId: 'personal',
+          dueDate: now,
+          priority: ReminderPriority.medium,
+          alarmMode: false,
+          createdAt: now,
+          updatedAt: now,
+        );
+
+    _fireReminder(sample, isTest: isTest);
   }
 
   /// Computes a deterministic integer ID for Android `AlarmManager` requests.
@@ -166,6 +273,35 @@ class NotificationAlarmService extends ChangeNotifier {
         } on PlatformException {
           // Ignore individual scheduling errors on unsupported emulators.
         }
+      }
+    }
+
+    // Schedule next randomized hourly alert on Android AlarmManager
+    final hourlyTarget = _nextHourlyRandomAt;
+    if (_settings.masterNotificationsEnabled &&
+        _settings.hourlyRandomEnabled &&
+        hourlyTarget != null &&
+        hourlyTarget.isAfter(now)) {
+      desiredIds.add(_hourlyRandomAndroidId);
+      final active = _reminders.where((r) => !r.isCompleted).toList();
+      final picked = active.isNotEmpty
+          ? active[_random.nextInt(active.length)]
+          : null;
+      try {
+        await _channel.invokeMethod<bool>('scheduleReminder', {
+          'id': _hourlyRandomAndroidId,
+          'triggerAtMillis': hourlyTarget.millisecondsSinceEpoch,
+          'title': picked != null ? picked.title : 'Hourly Focus Check-In',
+          'body': picked != null && picked.notes.isNotEmpty
+              ? picked.notes
+              : 'Hourly randomized reminder (±${_settings.hourlyRandomVarianceMinutes}m)',
+          'isAlarm': false,
+          'soundEnabled': _settings.soundEnabled,
+        });
+      } on MissingPluginException {
+        return;
+      } on PlatformException {
+        // Ignore on unsupported hosts/emulators.
       }
     }
 
@@ -343,6 +479,11 @@ class NotificationAlarmService extends ChangeNotifier {
       updatedAt: now,
     );
     _fireReminder(sample, isTest: true);
+  }
+
+  /// Triggers a real randomized hourly reminder alert preview.
+  void triggerTestHourlyRandom() {
+    _fireHourlyRandomReminder(isTest: true);
   }
 
   /// Triggers a real Alarm Mode preview (full-screen overlay + looping alarm tone).

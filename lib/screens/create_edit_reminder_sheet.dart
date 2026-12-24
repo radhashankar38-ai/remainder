@@ -48,6 +48,7 @@ class _CreateEditReminderSheetState extends State<CreateEditReminderSheet> {
   late RecurrenceFrequency _recurrence;
   late int _recurrenceInterval;
   late Set<int> _recurrenceWeekdays;
+  ReminderCardLayout? _cardLayout; // null = Auto assign on create
 
   String? _activeQuickChip;
   String? _titleError;
@@ -77,6 +78,7 @@ class _CreateEditReminderSheetState extends State<CreateEditReminderSheet> {
       _recurrence = existing.recurrence;
       _recurrenceInterval = existing.recurrenceInterval.clamp(1, 365);
       _recurrenceWeekdays = Set<int>.from(existing.recurrenceWeekdays);
+      _cardLayout = existing.resolvedCardLayout;
     } else {
       _titleController = TextEditingController();
       _notesController = TextEditingController();
@@ -106,6 +108,7 @@ class _CreateEditReminderSheetState extends State<CreateEditReminderSheet> {
       _recurrence = RecurrenceFrequency.none;
       _recurrenceInterval = 1;
       _recurrenceWeekdays = {initial.weekday};
+      _cardLayout = null;
       _activeQuickChip = initial.day == now.day ? null : 'tomorrow9';
     }
 
@@ -279,6 +282,7 @@ class _CreateEditReminderSheetState extends State<CreateEditReminderSheet> {
         recurrence: _recurrence,
         recurrenceInterval: _recurrenceInterval,
         recurrenceWeekdays: sortedWeekdays,
+        cardLayout: _cardLayout,
         clearSnoozedUntil: true,
       );
       await widget.store.updateReminder(updated);
@@ -297,6 +301,7 @@ class _CreateEditReminderSheetState extends State<CreateEditReminderSheet> {
         recurrence: _recurrence,
         recurrenceInterval: _recurrenceInterval,
         recurrenceWeekdays: sortedWeekdays,
+        cardLayout: _cardLayout,
       );
     }
 
@@ -372,11 +377,7 @@ class _CreateEditReminderSheetState extends State<CreateEditReminderSheet> {
       decoration: BoxDecoration(
         color: semantic.einkSheet,
         borderRadius: AppRadii.borderSheetTop,
-        border: Border(
-          top: BorderSide(color: colors.outlineVariant),
-          left: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6)),
-          right: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6)),
-        ),
+        border: Border.all(color: colors.outlineVariant),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -466,6 +467,10 @@ class _CreateEditReminderSheetState extends State<CreateEditReminderSheet> {
 
                   // Recurrence
                   _buildRecurrenceSection(colors, theme),
+                  const SizedBox(height: AppSpacing.lg),
+
+                  // Static Card Layout selector
+                  _buildCardLayoutSection(colors, theme),
                   const SizedBox(height: AppSpacing.lg),
 
                   // Slide to Save
@@ -1018,6 +1023,93 @@ class _CreateEditReminderSheetState extends State<CreateEditReminderSheet> {
                 ],
               ),
             ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCardLayoutSection(ColorScheme colors, ThemeData theme) {
+    final options = <(ReminderCardLayout?, String, IconData)>[
+      if (!_isEditing) (null, 'Auto', Icons.auto_awesome_outlined),
+      (ReminderCardLayout.compact, 'Compact', Icons.view_column_outlined),
+      (ReminderCardLayout.full, 'Full', Icons.view_stream_outlined),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const _SectionLabel('CARD LAYOUT'),
+            const SizedBox(width: AppSpacing.sm),
+            Flexible(
+              child: Text(
+                'Locked per card · won\'t shift others',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.right,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  fontSize: 11,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: colors.surfaceContainer,
+            borderRadius: AppRadii.borderFull,
+            border: Border.all(color: colors.outlineVariant),
+          ),
+          child: Row(
+            children: options.map((entry) {
+              final (value, label, icon) = entry;
+              final selected = _cardLayout == value;
+              return Expanded(
+                child: GestureDetector(
+                  onTap: () {
+                    _hapticSelection();
+                    setState(() => _cardLayout = value);
+                  },
+                  child: AnimatedContainer(
+                    duration: AppDurations.stateChange,
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    decoration: BoxDecoration(
+                      color: selected ? colors.primary : Colors.transparent,
+                      borderRadius: AppRadii.borderFull,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          icon,
+                          size: 15,
+                          color: selected
+                              ? colors.onPrimary
+                              : colors.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: selected
+                                ? colors.onPrimary
+                                : colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
           ),
         ),
       ],

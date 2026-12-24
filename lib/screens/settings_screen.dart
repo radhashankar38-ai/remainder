@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/reminder.dart';
+import '../services/dynamic_icon_service.dart';
 import '../state/reminder_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/settings_controls.dart';
@@ -109,6 +110,65 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _showSnack(context, 'Name updated to $updated.');
       }
     }
+  }
+
+  String _formatHourLabel(int hour, bool use24Hour) {
+    final normalized = hour % 24;
+    if (use24Hour) {
+      return '${normalized.toString().padLeft(2, '0')}:00';
+    }
+    final period = normalized >= 12 ? 'PM' : 'AM';
+    final h12 = normalized % 12 == 0 ? 12 : normalized % 12;
+    return '$h12:00 $period';
+  }
+
+  Future<void> _pickActiveWindowHour(BuildContext context, {required bool isStart}) async {
+    final s = store.settings;
+    final currentHour = isStart ? s.hourlyRandomStartHour : (s.hourlyRandomEndHour % 24);
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: currentHour, minute: 0),
+      builder: (context, child) {
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            alwaysUse24HourFormat: s.use24HourFormat,
+          ),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
+    );
+    if (picked == null) return;
+    if (isStart) {
+      await store.updateSettings(s.copyWith(hourlyRandomStartHour: picked.hour));
+    } else {
+      await store.updateSettings(
+        s.copyWith(hourlyRandomEndHour: picked.hour == 0 ? 24 : picked.hour),
+      );
+    }
+  }
+
+  Widget _appLogoBadge(ColorScheme scheme, {double size = 34}) {
+    return ValueListenableBuilder<DynamicIconState>(
+      valueListenable: DynamicIconService.stateNotifier,
+      builder: (context, state, _) {
+        return Container(
+          width: size,
+          height: size,
+          padding: EdgeInsets.all(size * 0.18),
+          decoration: BoxDecoration(
+            color: const Color(0xFF000000),
+            borderRadius: BorderRadius.circular(size * 0.28),
+            border: Border.all(color: scheme.outlineVariant),
+          ),
+          child: Image.asset(
+            state.assetPath,
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.high,
+            semanticLabel: 'REMAINDER logo',
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _pickDefaultReminderTime(BuildContext context) async {
@@ -335,42 +395,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await store.resetAllData();
       if (context.mounted) {
         _showSnack(context, 'All data cleared for a fresh start.');
-      }
-    }
-  }
-
-  Future<void> _confirmResetData(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) {
-        final scheme = Theme.of(ctx).colorScheme;
-        return AlertDialog(
-          title: const Text('Load sample reminders?'),
-          content: const Text(
-            'This replaces your current reminders, categories, and settings with optional REMAINDER sample data.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              style: FilledButton.styleFrom(
-                backgroundColor: scheme.error,
-                foregroundColor: scheme.onError,
-              ),
-              child: const Text('Load Samples'),
-            ),
-          ],
-        );
-      },
-    );
-
-    if (confirmed == true) {
-      await store.resetToDemoData();
-      if (context.mounted) {
-        _showSnack(context, 'Optional sample reminders loaded.');
       }
     }
   }
@@ -650,6 +674,190 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 ),
                                 label: const Text('Test Alarm Mode'),
                               ),
+                              const SizedBox(height: AppSpacing.lg),
+                              Divider(
+                                height: 1,
+                                color: scheme.outlineVariant,
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              SettingsToggleTile(
+                                title: 'Hourly Random Reminders',
+                                subtitle: s.hourlyRandomEnabled &&
+                                        store.notifications.nextHourlyRandomAt !=
+                                            null
+                                    ? 'Next alert ~${_formatDefaultTime(store.notifications.nextHourlyRandomAt!.hour, store.notifications.nextHourlyRandomAt!.minute, s.use24HourFormat)} · ±${s.hourlyRandomVarianceMinutes}m'
+                                    : 'Fire randomized focus alerts every hour',
+                                value: s.hourlyRandomEnabled,
+                                onChanged: (v) => store.updateSettings(
+                                  s.copyWith(hourlyRandomEnabled: v),
+                                ),
+                              ),
+                              if (s.hourlyRandomEnabled) ...[
+                                const SizedBox(height: AppSpacing.md),
+                                Text(
+                                  'Time Variation (± minutes)',
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpacing.sm),
+                                Row(
+                                  children: [
+                                    for (final variance in const [
+                                      5,
+                                      10,
+                                      15,
+                                      20,
+                                      30,
+                                    ]) ...[
+                                      if (variance != 5)
+                                        const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Material(
+                                          color: s.hourlyRandomVarianceMinutes ==
+                                                  variance
+                                              ? scheme.primary
+                                              : scheme.surfaceContainer,
+                                          shape: StadiumBorder(
+                                            side: BorderSide(
+                                              color:
+                                                  s.hourlyRandomVarianceMinutes ==
+                                                          variance
+                                                      ? scheme.primary
+                                                      : scheme.outlineVariant,
+                                            ),
+                                          ),
+                                          clipBehavior: Clip.antiAlias,
+                                          child: InkWell(
+                                            onTap: () => store.updateSettings(
+                                              s.copyWith(
+                                                hourlyRandomVarianceMinutes:
+                                                    variance,
+                                              ),
+                                            ),
+                                            child: Padding(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                vertical: 7,
+                                              ),
+                                              child: Center(
+                                                child: Text(
+                                                  '±${variance}m',
+                                                  maxLines: 1,
+                                                  style: AppTypography.monoSm(
+                                                    s.hourlyRandomVarianceMinutes ==
+                                                            variance
+                                                        ? scheme.onPrimary
+                                                        : scheme
+                                                            .onSurfaceVariant,
+                                                  ).copyWith(
+                                                    fontSize: 11,
+                                                    fontWeight:
+                                                        s.hourlyRandomVarianceMinutes ==
+                                                                variance
+                                                            ? FontWeight.w700
+                                                            : FontWeight.w500,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                const SizedBox(height: AppSpacing.s12),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: OutlinedButton(
+                                        onPressed: () => _pickActiveWindowHour(
+                                          context,
+                                          isStart: true,
+                                        ),
+                                        style: OutlinedButton.styleFrom(
+                                          shape: const StadiumBorder(),
+                                          side: BorderSide(
+                                            color: scheme.outlineVariant,
+                                          ),
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 8,
+                                            horizontal: 10,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          'From ${_formatHourLabel(s.hourlyRandomStartHour, s.use24HourFormat)}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTypography.monoSm(
+                                            scheme.onSurface,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: AppSpacing.sm),
+                                    Expanded(
+                                      child: OutlinedButton(
+                                        onPressed: () => _pickActiveWindowHour(
+                                          context,
+                                          isStart: false,
+                                        ),
+                                        style: OutlinedButton.styleFrom(
+                                          shape: const StadiumBorder(),
+                                          side: BorderSide(
+                                            color: scheme.outlineVariant,
+                                          ),
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 8,
+                                            horizontal: 10,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          'To ${_formatHourLabel(s.hourlyRandomEndHour, s.use24HourFormat)}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTypography.monoSm(
+                                            scheme.onSurface,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: AppSpacing.s12),
+                                OutlinedButton.icon(
+                                  onPressed: () {
+                                    if (!s.masterNotificationsEnabled) {
+                                      _showSnack(
+                                        context,
+                                        'Enable Master Notifications to test alerts.',
+                                      );
+                                      return;
+                                    }
+                                    store.notifications
+                                        .triggerTestHourlyRandom();
+                                  },
+                                  style: OutlinedButton.styleFrom(
+                                    backgroundColor: scheme.surfaceContainer,
+                                    foregroundColor: scheme.onSurface,
+                                    side: BorderSide(
+                                      color: scheme.outlineVariant,
+                                    ),
+                                    shape: const StadiumBorder(),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: AppSpacing.md,
+                                      vertical: 12,
+                                    ),
+                                  ),
+                                  icon: const Icon(
+                                    Icons.shuffle_rounded,
+                                    size: 18,
+                                  ),
+                                  label:
+                                      const Text('Test Random Hourly Alert'),
+                                ),
+                              ],
                             ],
                           ),
                         ),
@@ -842,16 +1050,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 color: scheme.outlineVariant,
                               ),
                               _ActionRow(
-                                icon: Icons.playlist_add_outlined,
-                                title: 'Load Sample Reminders',
-                                subtitle: 'Optional demo tasks to explore the app',
-                                onTap: () => _confirmResetData(context),
-                              ),
-                              Divider(
-                                height: AppSpacing.lg,
-                                color: scheme.outlineVariant,
-                              ),
-                              _ActionRow(
                                 icon: Icons.delete_sweep_outlined,
                                 title: 'Reset All Data',
                                 subtitle: 'Clear all tasks for a fresh start',
@@ -872,33 +1070,99 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           child: Row(
                             children: [
-                              Container(
-                                width: 38,
-                                height: 38,
-                                decoration: BoxDecoration(
-                                  color: scheme.surfaceContainerHighest,
-                                  borderRadius: AppRadii.borderMd,
-                                ),
-                                child: Icon(
-                                  Icons.bolt_outlined,
-                                  size: 20,
-                                  color: scheme.onSurface,
-                                ),
-                              ),
-                              const SizedBox(width: AppSpacing.s12),
+                              _appLogoBadge(scheme, size: 44),
+                              const SizedBox(width: AppSpacing.md),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Text(
-                                      'REMAINDER',
-                                      style: theme.textTheme.titleSmall,
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          'REMAINDER',
+                                          style: theme.textTheme.titleMedium
+                                              ?.copyWith(
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: 0.6,
+                                          ),
+                                        ),
+                                        const SizedBox(width: AppSpacing.sm),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: scheme.surfaceContainerHighest,
+                                            borderRadius: AppRadii.borderFull,
+                                            border: Border.all(
+                                              color: scheme.outlineVariant,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            'v2.5.1',
+                                            style: AppTypography.monoSm(
+                                              scheme.onSurfaceVariant,
+                                            ).copyWith(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    Text(
-                                      'v1.1.0 · SAISRIRAM S',
-                                      style: theme.textTheme.bodySmall?.copyWith(
-                                        color: scheme.onSurfaceVariant,
-                                      ),
+                                    const SizedBox(height: 6),
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          'by ',
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                        ),
+                                        Stack(
+                                          clipBehavior: Clip.none,
+                                          children: [
+                                            Padding(
+                                              padding: const EdgeInsets.only(
+                                                right: 13,
+                                              ),
+                                              child: Text(
+                                                'SAISRIRAM S',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: theme.textTheme.labelLarge
+                                                    ?.copyWith(
+                                                  fontWeight: FontWeight.w800,
+                                                  letterSpacing: 0.5,
+                                                  color: scheme.onSurface,
+                                                ),
+                                              ),
+                                            ),
+                                            Positioned(
+                                              top: -2,
+                                              right: 0,
+                                              child: Image.asset(
+                                                DynamicIconState.done.assetPath,
+                                                width: 11,
+                                                height: 11,
+                                                fit: BoxFit.contain,
+                                                filterQuality:
+                                                    FilterQuality.high,
+                                                semanticLabel: '!!',
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
                                     ),
                                   ],
                                 ),

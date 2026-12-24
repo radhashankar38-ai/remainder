@@ -1,12 +1,16 @@
+import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:remainder/models/app_settings.dart';
 import 'package:remainder/models/reminder.dart';
 import 'package:remainder/services/dynamic_icon_service.dart';
+import 'package:remainder/services/notification_alarm_service.dart';
 import 'package:remainder/state/reminder_store.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   setUp(() {
     SharedPreferences.setMockInitialValues({});
   });
@@ -321,6 +325,109 @@ void main() {
       await store.toggleComplete(rec.id);
       expect(store.reminders.length, 1);
       expect(store.reminders.first.isCompleted, isFalse);
+    });
+
+    test('hourly random notification engine respects variance and active window', () {
+      final base = DateTime(2026, 12, 24, 14, 0);
+      final rng = Random(42);
+      for (var i = 0; i < 30; i++) {
+        final next = NotificationAlarmService.computeNextHourlyRandomTime(
+          from: base,
+          varianceMinutes: 15,
+          startHour: 8,
+          endHour: 22,
+          random: rng,
+        );
+        final diffMins = next.difference(base).inMinutes;
+        expect(diffMins, inInclusiveRange(45, 75));
+      }
+
+      // Late night rolls forward into next morning's active window
+      final lateNight = DateTime(2026, 12, 24, 22, 30);
+      final rolled = NotificationAlarmService.computeNextHourlyRandomTime(
+        from: lateNight,
+        varianceMinutes: 10,
+        startHour: 8,
+        endHour: 22,
+        random: Random(7),
+      );
+      expect(rolled.day, 25);
+      expect(rolled.hour, 8);
+      expect(rolled.minute, inInclusiveRange(0, 10));
+    });
+
+    test('AppSettings persists hourly random reminder preferences', () async {
+      final store = ReminderStore();
+      await store.initialize();
+      await store.updateSettings(
+        store.settings.copyWith(
+          hourlyRandomEnabled: true,
+          hourlyRandomVarianceMinutes: 20,
+          hourlyRandomStartHour: 9,
+          hourlyRandomEndHour: 21,
+        ),
+      );
+      final reloaded = ReminderStore();
+      await reloaded.initialize();
+      expect(reloaded.settings.hourlyRandomEnabled, isTrue);
+      expect(reloaded.settings.hourlyRandomVarianceMinutes, 20);
+      expect(reloaded.settings.hourlyRandomStartHour, 9);
+      expect(reloaded.settings.hourlyRandomEndHour, 21);
+      store.dispose();
+      reloaded.dispose();
+    });
+
+    test('assigns static cardLayout on create without disturbing existing cards',
+        () async {
+      final store = ReminderStore();
+      await store.initialize();
+
+      final first = await store.addReminder(
+        title: 'First low task',
+        categoryId: 'personal',
+        dueDate: DateTime.now().add(const Duration(hours: 2)),
+        priority: ReminderPriority.low,
+      );
+      expect(first.cardLayout, ReminderCardLayout.compact);
+
+      final second = await store.addReminder(
+        title: 'Second high task pairs into open slot',
+        categoryId: 'work',
+        dueDate: DateTime.now().add(const Duration(hours: 3)),
+        priority: ReminderPriority.high,
+      );
+      expect(second.cardLayout, ReminderCardLayout.compact);
+
+      final urgentAuto = await store.addReminder(
+        title: 'Urgent auto defaults full',
+        categoryId: 'personal',
+        dueDate: DateTime.now().add(const Duration(hours: 4)),
+        priority: ReminderPriority.urgent,
+        alarmMode: true,
+      );
+      expect(urgentAuto.cardLayout, ReminderCardLayout.full);
+
+      final urgentCompact = await store.addReminder(
+        title: 'Urgent can also be compact',
+        categoryId: 'personal',
+        dueDate: DateTime.now().add(const Duration(hours: 5)),
+        priority: ReminderPriority.urgent,
+        alarmMode: true,
+        cardLayout: ReminderCardLayout.compact,
+      );
+      expect(urgentCompact.cardLayout, ReminderCardLayout.compact);
+      expect(urgentCompact.resolvedCardLayout, ReminderCardLayout.compact);
+
+      // Existing reminders stay completely untouched
+      expect(
+        store.reminders.firstWhere((r) => r.id == first.id).cardLayout,
+        ReminderCardLayout.compact,
+      );
+      expect(
+        store.reminders.firstWhere((r) => r.id == second.id).cardLayout,
+        ReminderCardLayout.compact,
+      );
+      store.dispose();
     });
   });
 }

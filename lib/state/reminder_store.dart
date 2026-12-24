@@ -4,6 +4,7 @@ import '../models/app_settings.dart';
 import '../models/category.dart';
 import '../models/reminder.dart';
 import '../services/dynamic_icon_service.dart';
+import '../services/home_widget_service.dart';
 import '../services/local_storage_service.dart';
 import '../services/notification_alarm_service.dart';
 
@@ -203,6 +204,23 @@ class ReminderStore extends ChangeNotifier {
     _settings = await _storage.loadSettings();
     _sortBy = _settings.defaultSort;
     _isInitialized = true;
+    final widgetDoneIds = await HomeWidgetService.consumePendingCompletions();
+    if (widgetDoneIds.isNotEmpty) {
+      var changed = false;
+      for (final id in widgetDoneIds) {
+        final idx = _reminders.indexWhere((r) => r.id == id && !r.isCompleted);
+        if (idx != -1) {
+          _reminders[idx] = _reminders[idx].copyWith(
+            isCompleted: true,
+            updatedAt: DateTime.now(),
+          );
+          changed = true;
+        }
+      }
+      if (changed) {
+        await _storage.saveReminders(_reminders);
+      }
+    }
     _syncDynamicIcon();
     notifications.onMinuteTick = () {
       final prev = DynamicIconService.currentState;
@@ -224,6 +242,17 @@ class ReminderStore extends ChangeNotifier {
       scopeTotal: iconScopeTotalCount,
       allCompleted: completedCount,
       allTotal: _reminders.length,
+    );
+    HomeWidgetService.sync(
+      reminders: List.unmodifiable(_reminders),
+      todayActive: todayCount,
+      todayDone: todayCompletedCount,
+      todayTotal: todayTotalCount,
+      overdueCount: overdueCount,
+      upcomingCount: upcomingCount,
+      urgentTodayOrOverdueCount: urgentTodayOrOverdueCount,
+      nextDueToday: nextDueToday,
+      use24Hour: _settings.use24HourFormat,
     );
   }
 
@@ -287,6 +316,44 @@ class ReminderStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Deterministically picks a card layout for a newly created reminder based
+  /// on its priority/alarm state and open slots in the existing layout, without
+  /// ever altering any existing reminder's saved layout.
+  ReminderCardLayout _assignCardLayoutForNew({
+    required ReminderPriority priority,
+    required bool alarmMode,
+    required List<Subtask> subtasks,
+    ReminderCardLayout? preferred,
+  }) {
+    if (preferred != null) {
+      return preferred;
+    }
+    if (priority == ReminderPriority.urgent || alarmMode) {
+      return ReminderCardLayout.full;
+    }
+    if (subtasks.isNotEmpty) {
+      return ReminderCardLayout.full;
+    }
+    // Check if the previous non-completed reminder left an unpaired compact slot
+    final existingActive = _reminders.where((r) => !r.isCompleted).toList();
+    var trailingCompactRun = 0;
+    for (var i = existingActive.length - 1; i >= 0; i--) {
+      if (existingActive[i].resolvedCardLayout == ReminderCardLayout.compact) {
+        trailingCompactRun++;
+      } else {
+        break;
+      }
+    }
+    if (trailingCompactRun.isOdd) {
+      return ReminderCardLayout.compact;
+    }
+    return ReminderCardLayout.inferDefault(
+      priority: priority,
+      alarmMode: alarmMode,
+      hasSubtasks: subtasks.isNotEmpty,
+    );
+  }
+
   // --- Reminder CRUD ---
   Future<Reminder> addReminder({
     required String title,
@@ -302,8 +369,15 @@ class ReminderStore extends ChangeNotifier {
     RecurrenceFrequency recurrence = RecurrenceFrequency.none,
     int recurrenceInterval = 1,
     List<int> recurrenceWeekdays = const [],
+    ReminderCardLayout? cardLayout,
   }) async {
     final now = DateTime.now();
+    final assignedLayout = _assignCardLayoutForNew(
+      priority: priority,
+      alarmMode: alarmMode,
+      subtasks: subtasks,
+      preferred: cardLayout,
+    );
     final reminder = Reminder(
       id: _uuid.v4(),
       title: title.trim(),
@@ -319,6 +393,7 @@ class ReminderStore extends ChangeNotifier {
       recurrence: recurrence,
       recurrenceInterval: recurrenceInterval.clamp(1, 365),
       recurrenceWeekdays: recurrenceWeekdays,
+      cardLayout: assignedLayout,
       createdAt: now,
       updatedAt: now,
     );
@@ -670,6 +745,8 @@ class ReminderStore extends ChangeNotifier {
     _searchQuery = '';
     _priorityFilter = null;
     _tagFilter = null;
+    _lastDeletedReminder = null;
+    _lastDeletedIndex = null;
     _spawnedRecurringByParent.clear();
     _sortBy = _settings.defaultSort;
     notifyListeners();
@@ -690,6 +767,12 @@ class ReminderStore extends ChangeNotifier {
     }
     _reminders = parsed.reminders;
     _settings = parsed.settings;
+    if (_selectedCategoryId != null &&
+        categoryById(_selectedCategoryId!) == null) {
+      _selectedCategoryId = null;
+    }
+    _lastDeletedReminder = null;
+    _lastDeletedIndex = null;
     _spawnedRecurringByParent.clear();
     _sortBy = _settings.defaultSort;
     await _storage.saveReminders(_reminders);

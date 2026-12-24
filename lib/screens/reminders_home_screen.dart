@@ -5,6 +5,7 @@ import '../models/reminder.dart';
 import '../services/dynamic_icon_service.dart';
 import '../state/reminder_store.dart';
 import '../theme/app_theme.dart';
+import '../widgets/dynamic_reminder_grid.dart';
 import '../widgets/home_bento_overview.dart';
 import '../widgets/home_reminder_cards.dart';
 import '../widgets/smooth_motion.dart';
@@ -552,7 +553,7 @@ class _RemindersHomeScreenState extends State<RemindersHomeScreen> {
                         _SmartFilterStrip(store: store),
                         const SizedBox(height: AppSpacing.lg),
 
-                        // Active Reminder Cards (smoothly animated switch)
+                        // Static Bento Reminder Grid (persisted per-card layout)
                         AnimatedSwitcher(
                           duration: const Duration(milliseconds: 220),
                           switchInCurve: AppCurves.emphasized,
@@ -581,14 +582,13 @@ class _RemindersHomeScreenState extends State<RemindersHomeScreen> {
                                   child: SmoothFadeSlideIn(
                                     offsetY: 8,
                                     duration: const Duration(milliseconds: 240),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: _buildBentoReminderList(
-                                        context,
-                                        store,
-                                        items,
-                                      ),
+                                    child: DynamicReminderGrid(
+                                      store: store,
+                                      items: items,
+                                      onEditReminder: widget.onEditReminder,
+                                      onSnoozeReminder: widget.onSnoozeReminder,
+                                      onToggleComplete: _handleToggleComplete,
+                                      onDeleteReminder: _handleDelete,
                                     ),
                                   ),
                                 ),
@@ -604,146 +604,6 @@ class _RemindersHomeScreenState extends State<RemindersHomeScreen> {
         );
       },
     );
-  }
-
-  List<Widget> _buildBentoReminderList(
-    BuildContext context,
-    ReminderStore store,
-    List<Reminder> items,
-  ) {
-    final widgets = <Widget>[];
-    final compactQueue = <Reminder>[];
-    final use24 = store.settings.use24HourFormat;
-    final haptics = store.settings.hapticsEnabled;
-
-    void flushCompactQueue() {
-      if (compactQueue.isEmpty) return;
-      for (var i = 0; i < compactQueue.length; i += 2) {
-        if (i + 1 < compactQueue.length) {
-          final left = compactQueue[i];
-          final right = compactQueue[i + 1];
-          widgets.add(
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: _SwipeableCard(
-                      reminder: left,
-                      onDelete: () => _handleDelete(left),
-                      onSnooze: () => widget.onSnoozeReminder(left),
-                      child: HomeCompactBentoCard(
-                        reminder: left,
-                        category: store.categoryById(left.categoryId),
-                        use24Hour: use24,
-                        onTap: () => widget.onEditReminder(left),
-                        onLongPress: () => widget.onSnoozeReminder(left),
-                        onToggleComplete: () => _handleToggleComplete(left),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.s12),
-                  Expanded(
-                    child: _SwipeableCard(
-                      reminder: right,
-                      onDelete: () => _handleDelete(right),
-                      onSnooze: () => widget.onSnoozeReminder(right),
-                      child: HomeCompactBentoCard(
-                        reminder: right,
-                        category: store.categoryById(right.categoryId),
-                        use24Hour: use24,
-                        onTap: () => widget.onEditReminder(right),
-                        onLongPress: () => widget.onSnoozeReminder(right),
-                        onToggleComplete: () => _handleToggleComplete(right),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-          widgets.add(const SizedBox(height: AppSpacing.md));
-        } else {
-          final single = compactQueue[i];
-          widgets.add(
-            _SwipeableCard(
-              reminder: single,
-              onDelete: () => _handleDelete(single),
-              onSnooze: () => widget.onSnoozeReminder(single),
-              child: HomeFullWidthReminderCard(
-                reminder: single,
-                category: store.categoryById(single.categoryId),
-                use24Hour: use24,
-                onTap: () => widget.onEditReminder(single),
-                onLongPress: () => widget.onSnoozeReminder(single),
-                onToggleComplete: () => _handleToggleComplete(single),
-                onSnooze: () => widget.onSnoozeReminder(single),
-              ),
-            ),
-          );
-          widgets.add(const SizedBox(height: AppSpacing.md));
-        }
-      }
-      compactQueue.clear();
-    }
-
-    for (final reminder in items) {
-      final isUrgentCard = !reminder.isCompleted &&
-          (reminder.priority == ReminderPriority.urgent ||
-              (reminder.isOverdue && reminder.alarmMode));
-      final isFullWidthCard = reminder.priority == ReminderPriority.high ||
-          reminder.isCompleted ||
-          reminder.subtasks.isNotEmpty;
-
-      if (isUrgentCard) {
-        flushCompactQueue();
-        widgets.add(
-          _SwipeableCard(
-            reminder: reminder,
-            onDelete: () => _handleDelete(reminder),
-            onSnooze: () => widget.onSnoozeReminder(reminder),
-            child: HomeUrgentReminderCard(
-              reminder: reminder,
-              category: store.categoryById(reminder.categoryId),
-              use24Hour: use24,
-              hapticsEnabled: haptics,
-              onTap: () => widget.onEditReminder(reminder),
-              onLongPress: () => widget.onSnoozeReminder(reminder),
-              onComplete: () => _handleToggleComplete(reminder),
-              onSnooze: () => widget.onSnoozeReminder(reminder),
-            ),
-          ),
-        );
-        widgets.add(const SizedBox(height: AppSpacing.md));
-      } else if (isFullWidthCard) {
-        flushCompactQueue();
-        widgets.add(
-          _SwipeableCard(
-            reminder: reminder,
-            onDelete: () => _handleDelete(reminder),
-            onSnooze: () => widget.onSnoozeReminder(reminder),
-            child: HomeFullWidthReminderCard(
-              reminder: reminder,
-              category: store.categoryById(reminder.categoryId),
-              use24Hour: use24,
-              onTap: () => widget.onEditReminder(reminder),
-              onLongPress: () => widget.onSnoozeReminder(reminder),
-              onToggleComplete: () => _handleToggleComplete(reminder),
-              onSnooze: () => widget.onSnoozeReminder(reminder),
-            ),
-          ),
-        );
-        widgets.add(const SizedBox(height: AppSpacing.md));
-      } else {
-        compactQueue.add(reminder);
-      }
-    }
-
-    flushCompactQueue();
-    if (widgets.isNotEmpty) {
-      widgets.removeLast();
-    }
-    return widgets;
   }
 }
 
@@ -1076,56 +936,6 @@ class _SmartFilterStrip extends StatelessWidget {
           ],
         ],
       ),
-    );
-  }
-}
-
-class _SwipeableCard extends StatelessWidget {
-  const _SwipeableCard({
-    required this.reminder,
-    required this.onDelete,
-    required this.onSnooze,
-    required this.child,
-  });
-
-  final Reminder reminder;
-  final VoidCallback onDelete;
-  final VoidCallback onSnooze;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Dismissible(
-      key: ValueKey('dismiss_${reminder.id}'),
-      direction: DismissDirection.horizontal,
-      confirmDismiss: (direction) async {
-        if (direction == DismissDirection.startToEnd) {
-          onSnooze();
-          return false;
-        }
-        return true;
-      },
-      onDismissed: (_) => onDelete(),
-      background: Container(
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerHighest,
-          borderRadius: AppRadii.borderLg,
-        ),
-        alignment: Alignment.centerLeft,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-        child: Icon(Icons.snooze_rounded, color: scheme.onSurface),
-      ),
-      secondaryBackground: Container(
-        decoration: BoxDecoration(
-          color: AppColors.lightError,
-          borderRadius: AppRadii.borderLg,
-        ),
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-        child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
-      ),
-      child: child,
     );
   }
 }

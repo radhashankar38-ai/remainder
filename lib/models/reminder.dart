@@ -63,6 +63,41 @@ enum ReminderSort {
   }
 }
 
+/// Persisted static bento layout size assigned per reminder card.
+///
+/// Stored on each [Reminder] so adding a new card never reshuffles or disturbs
+/// the size or position of existing cards.
+enum ReminderCardLayout {
+  compact('Compact', 2),
+  full('Full', 4);
+
+  const ReminderCardLayout(this.label, this.columnSpan);
+  final String label;
+  final int columnSpan;
+
+  static ReminderCardLayout? fromNameOrNull(String? value) {
+    if (value == null) return null;
+    for (final e in ReminderCardLayout.values) {
+      if (e.name == value) return e;
+    }
+    return null;
+  }
+
+  static ReminderCardLayout inferDefault({
+    required ReminderPriority priority,
+    required bool alarmMode,
+    bool hasSubtasks = false,
+  }) {
+    if (priority == ReminderPriority.urgent ||
+        alarmMode ||
+        priority == ReminderPriority.high ||
+        hasSubtasks) {
+      return ReminderCardLayout.full;
+    }
+    return ReminderCardLayout.compact;
+  }
+}
+
 @immutable
 class Subtask {
   const Subtask({
@@ -127,6 +162,7 @@ class Reminder {
     this.recurrenceInterval = 1,
     this.recurrenceWeekdays = const [],
     this.snoozedUntil,
+    this.cardLayout,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -149,8 +185,19 @@ class Reminder {
   /// ISO weekday integers: 1 = Monday .. 7 = Sunday.
   final List<int> recurrenceWeekdays;
   final DateTime? snoozedUntil;
+  /// Persisted static bento size (null falls back to inferred priority default).
+  final ReminderCardLayout? cardLayout;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  ReminderCardLayout get resolvedCardLayout {
+    return cardLayout ??
+        ReminderCardLayout.inferDefault(
+          priority: priority,
+          alarmMode: alarmMode,
+          hasSubtasks: subtasks.isNotEmpty,
+        );
+  }
 
   DateTime get effectiveDueDate => snoozedUntil ?? dueDate;
 
@@ -212,6 +259,7 @@ class Reminder {
     List<int>? recurrenceWeekdays,
     DateTime? snoozedUntil,
     bool clearSnoozedUntil = false,
+    ReminderCardLayout? cardLayout,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -234,6 +282,7 @@ class Reminder {
       recurrenceWeekdays: recurrenceWeekdays ?? this.recurrenceWeekdays,
       snoozedUntil:
           clearSnoozedUntil ? null : (snoozedUntil ?? this.snoozedUntil),
+      cardLayout: cardLayout ?? this.cardLayout,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -257,12 +306,19 @@ class Reminder {
         'recurrenceInterval': recurrenceInterval,
         'recurrenceWeekdays': recurrenceWeekdays,
         'snoozedUntil': snoozedUntil?.toIso8601String(),
+        'cardLayout': cardLayout?.name,
         'createdAt': createdAt.toIso8601String(),
         'updatedAt': updatedAt.toIso8601String(),
       };
 
   factory Reminder.fromJson(Map<String, dynamic> json) {
     final now = DateTime.now();
+    final priority = ReminderPriority.fromName(json['priority'] as String?);
+    final alarmMode = json['alarmMode'] as bool? ?? false;
+    final subtasks = (json['subtasks'] as List<dynamic>?)
+            ?.map((e) => Subtask.fromJson(e as Map<String, dynamic>))
+            .toList() ??
+        const [];
     return Reminder(
       id: json['id'] as String,
       title: json['title'] as String,
@@ -270,8 +326,8 @@ class Reminder {
       categoryId: json['categoryId'] as String? ?? 'personal',
       dueDate: DateTime.tryParse(json['dueDate'] as String? ?? '') ?? now,
       hasTime: json['hasTime'] as bool? ?? true,
-      priority: ReminderPriority.fromName(json['priority'] as String?),
-      alarmMode: json['alarmMode'] as bool? ?? false,
+      priority: priority,
+      alarmMode: alarmMode,
       isCompleted: json['isCompleted'] as bool? ?? false,
       completedAt: json['completedAt'] != null
           ? DateTime.tryParse(json['completedAt'] as String)
@@ -281,10 +337,7 @@ class Reminder {
               ?.map((e) => e.toString())
               .toList() ??
           const [],
-      subtasks: (json['subtasks'] as List<dynamic>?)
-              ?.map((e) => Subtask.fromJson(e as Map<String, dynamic>))
-              .toList() ??
-          const [],
+      subtasks: subtasks,
       recurrence: RecurrenceFrequency.fromName(json['recurrence'] as String?),
       recurrenceInterval: json['recurrenceInterval'] as int? ?? 1,
       recurrenceWeekdays: (json['recurrenceWeekdays'] as List<dynamic>?)
@@ -294,6 +347,9 @@ class Reminder {
       snoozedUntil: json['snoozedUntil'] != null
           ? DateTime.tryParse(json['snoozedUntil'] as String)
           : null,
+      cardLayout: ReminderCardLayout.fromNameOrNull(
+        json['cardLayout'] as String?,
+      ),
       createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ?? now,
       updatedAt: DateTime.tryParse(json['updatedAt'] as String? ?? '') ?? now,
     );

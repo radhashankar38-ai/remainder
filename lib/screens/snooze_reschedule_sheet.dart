@@ -192,11 +192,7 @@ class _SnoozeRescheduleSheetState extends State<SnoozeRescheduleSheet> {
       decoration: BoxDecoration(
         color: semantic.einkSheet,
         borderRadius: AppRadii.borderSheetTop,
-        border: Border(
-          top: BorderSide(color: colors.outlineVariant),
-          left: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6)),
-          right: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6)),
-        ),
+        border: Border.all(color: colors.outlineVariant),
       ),
       child: ScrollFadeViewport(
         fadeColor: semantic.einkSheet,

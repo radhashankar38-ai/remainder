@@ -44,6 +44,10 @@ class AppSettings {
     this.weekStartsOnMonday = true,
     this.use24HourFormat = false,
     this.defaultSort = ReminderSort.dueTime,
+    this.hourlyRandomEnabled = true,
+    this.hourlyRandomVarianceMinutes = 15,
+    this.hourlyRandomStartHour = 8,
+    this.hourlyRandomEndHour = 22,
   });
 
   final AppThemeMode themeMode;
@@ -59,6 +63,10 @@ class AppSettings {
   final bool weekStartsOnMonday;
   final bool use24HourFormat;
   final ReminderSort defaultSort;
+  final bool hourlyRandomEnabled;
+  final int hourlyRandomVarianceMinutes;
+  final int hourlyRandomStartHour;
+  final int hourlyRandomEndHour;
 
   AppSettings copyWith({
     AppThemeMode? themeMode,
@@ -74,6 +82,10 @@ class AppSettings {
     bool? weekStartsOnMonday,
     bool? use24HourFormat,
     ReminderSort? defaultSort,
+    bool? hourlyRandomEnabled,
+    int? hourlyRandomVarianceMinutes,
+    int? hourlyRandomStartHour,
+    int? hourlyRandomEndHour,
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -92,6 +104,12 @@ class AppSettings {
       weekStartsOnMonday: weekStartsOnMonday ?? this.weekStartsOnMonday,
       use24HourFormat: use24HourFormat ?? this.use24HourFormat,
       defaultSort: defaultSort ?? this.defaultSort,
+      hourlyRandomEnabled: hourlyRandomEnabled ?? this.hourlyRandomEnabled,
+      hourlyRandomVarianceMinutes:
+          hourlyRandomVarianceMinutes ?? this.hourlyRandomVarianceMinutes,
+      hourlyRandomStartHour:
+          hourlyRandomStartHour ?? this.hourlyRandomStartHour,
+      hourlyRandomEndHour: hourlyRandomEndHour ?? this.hourlyRandomEndHour,
     );
   }
 
@@ -109,6 +127,10 @@ class AppSettings {
         'weekStartsOnMonday': weekStartsOnMonday,
         'use24HourFormat': use24HourFormat,
         'defaultSort': defaultSort.name,
+        'hourlyRandomEnabled': hourlyRandomEnabled,
+        'hourlyRandomVarianceMinutes': hourlyRandomVarianceMinutes,
+        'hourlyRandomStartHour': hourlyRandomStartHour,
+        'hourlyRandomEndHour': hourlyRandomEndHour,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) => AppSettings(
@@ -127,5 +149,12 @@ class AppSettings {
         weekStartsOnMonday: json['weekStartsOnMonday'] as bool? ?? true,
         use24HourFormat: json['use24HourFormat'] as bool? ?? false,
         defaultSort: ReminderSort.fromName(json['defaultSort'] as String?),
+        hourlyRandomEnabled: json['hourlyRandomEnabled'] as bool? ?? true,
+        hourlyRandomVarianceMinutes:
+            (json['hourlyRandomVarianceMinutes'] as int? ?? 15).clamp(0, 45),
+        hourlyRandomStartHour:
+            (json['hourlyRandomStartHour'] as int? ?? 8).clamp(0, 23),
+        hourlyRandomEndHour:
+            (json['hourlyRandomEndHour'] as int? ?? 22).clamp(1, 24),
       );
 }

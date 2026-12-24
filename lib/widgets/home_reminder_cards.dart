@@ -258,6 +258,7 @@ class HomeUrgentReminderCard extends StatelessWidget {
     required this.onLongPress,
     required this.onComplete,
     required this.onSnooze,
+    this.compact = false,
   });
 
   final Reminder reminder;
@@ -268,6 +269,7 @@ class HomeUrgentReminderCard extends StatelessWidget {
   final VoidCallback onLongPress;
   final VoidCallback onComplete;
   final VoidCallback onSnooze;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -287,9 +289,10 @@ class HomeUrgentReminderCard extends StatelessWidget {
           onLongPress: onLongPress,
           borderRadius: AppRadii.borderLg,
           child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.s20),
+            padding: EdgeInsets.all(compact ? AppSpacing.md : AppSpacing.s20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -360,7 +363,8 @@ class HomeUrgentReminderCard extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.md),
               _SlideToCompleteTrack(
-                label: 'Slide to complete',
+                label: compact ? 'Slide' : 'Slide to complete',
+                compact: compact,
                 thumbColor: fg,
                 thumbIconColor: bg,
                 trackColor: Colors.black.withValues(alpha: 0.28),
@@ -388,6 +392,7 @@ class _SlideToCompleteTrack extends StatefulWidget {
     required this.textColor,
     required this.hapticsEnabled,
     required this.onComplete,
+    this.compact = false,
   });
 
   final String label;
@@ -398,6 +403,7 @@ class _SlideToCompleteTrack extends StatefulWidget {
   final Color textColor;
   final bool hapticsEnabled;
   final VoidCallback onComplete;
+  final bool compact;
 
   @override
   State<_SlideToCompleteTrack> createState() => _SlideToCompleteTrackState();
@@ -461,8 +467,8 @@ class _SlideToCompleteTrackState extends State<_SlideToCompleteTrack> {
 
   @override
   Widget build(BuildContext context) {
-    const trackHeight = 44.0;
-    const thumbSize = 36.0;
+    final trackHeight = widget.compact ? 40.0 : 44.0;
+    final thumbSize = widget.compact ? 32.0 : 36.0;
     const horizontalPad = 4.0;
 
     return LayoutBuilder(
@@ -524,15 +530,27 @@ class _SlideToCompleteTrackState extends State<_SlideToCompleteTrack> {
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  Opacity(
-                    opacity: _completed ? 1.0 : (1.0 - progress * 0.7),
-                    child: Text(
-                      _completed ? 'COMPLETED' : widget.label.toUpperCase(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.monoSm(widget.textColor).copyWith(
-                        letterSpacing: 1.0,
-                        fontWeight: FontWeight.w600,
+                  Padding(
+                    padding: EdgeInsets.only(
+                      left: thumbSize + 10,
+                      right: 28,
+                    ),
+                    child: Opacity(
+                      opacity: _completed ? 1.0 : (1.0 - progress * 0.7),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          _completed
+                              ? 'COMPLETED'
+                              : (constraints.maxWidth < 210
+                                  ? 'SLIDE'
+                                  : widget.label.toUpperCase()),
+                          maxLines: 1,
+                          style: AppTypography.monoSm(widget.textColor).copyWith(
+                            letterSpacing: 1.0,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -637,6 +655,7 @@ class HomeFullWidthReminderCard extends StatelessWidget {
             padding: const EdgeInsets.all(AppSpacing.s20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -735,24 +754,25 @@ class HomeFullWidthReminderCard extends StatelessWidget {
               const SizedBox(height: AppSpacing.s12),
               Padding(
                 padding: const EdgeInsets.only(left: 36),
-                child: Row(
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: AppSpacing.sm,
+                  runSpacing: 6,
                   children: [
-                    Expanded(
-                      child: Text(
-                        reminder.isSnoozed
-                            ? 'Snoozed · $dueLabel · $catName'
-                            : '$dueLabel · $catName',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.monoSm(
-                          reminder.isOverdue && !isDone && !palette.isColored
-                              ? scheme.error
-                              : palette.muted,
-                        ),
+                    Text(
+                      reminder.isSnoozed
+                          ? 'Snoozed · $dueLabel · $catName'
+                          : '$dueLabel · $catName',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.monoSm(
+                        reminder.isOverdue && !isDone && !palette.isColored
+                            ? scheme.error
+                            : palette.muted,
                       ),
                     ),
-                    if (!isDone) ...[
-                      const SizedBox(width: AppSpacing.sm),
+                    if (!isDone)
                       InkWell(
                         onTap: onSnooze,
                         borderRadius: AppRadii.borderFull,
@@ -771,7 +791,6 @@ class HomeFullWidthReminderCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                    ],
                   ],
                 ),
               ),
@@ -855,18 +874,31 @@ class HomeCompactBentoCard extends StatelessWidget {
                     Flexible(
                       child: Padding(
                         padding: const EdgeInsets.only(left: AppSpacing.xs),
-                        child: Text(
-                          badgeLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.monoSm(
-                            palette.isColored
-                                ? palette.badgeForeground
-                                : palette.muted,
-                          ).copyWith(
-                            fontWeight: palette.isColored
-                                ? FontWeight.w700
-                                : FontWeight.w500,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sm,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: palette.isColored
+                                ? palette.badgeBackground
+                                : Colors.transparent,
+                            borderRadius: AppRadii.borderFull,
+                          ),
+                          child: Text(
+                            badgeLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.monoSm(
+                              palette.isColored
+                                  ? palette.badgeForeground
+                                  : palette.muted,
+                            ).copyWith(
+                              fontSize: 11,
+                              fontWeight: palette.isColored
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
                           ),
                         ),
                       ),
